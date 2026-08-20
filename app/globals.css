@@ -148,6 +148,30 @@ textarea:focus, input:focus { outline: 3px solid #9cc1dc; outline-offset: 1px; }
 .done .lead { margin-left: auto; margin-right: auto; }
 footer { border-top: 1px solid var(--line); padding: 24px 0; color: var(--muted); font-size: 14px; background: var(--surface); }
 
+.admin-page { min-height: 100vh; padding: 64px 16px 90px; }
+.admin-shell { width: min(960px, 100%); margin: 0 auto; }
+.admin-topline { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.admin-topline h1, .access-denied h1 { font-size: clamp(38px, 7vw, 62px); }
+.admin-signout { color: var(--blue); font-weight: 700; }
+.admin-intro { max-width: 650px; margin: 20px 0 36px; color: var(--muted); font-size: 18px; }
+.stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 22px; }
+.stat-grid article { padding: 22px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface); }
+.stat-grid strong { display: block; color: var(--blue); font-size: 36px; line-height: 1; }
+.stat-grid span { display: block; margin-top: 10px; color: var(--muted); font-size: 14px; }
+.admin-card { display: flex; align-items: center; justify-content: space-between; gap: 30px; margin-bottom: 18px; padding: 28px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); }
+.admin-card h2 { margin: 0 0 7px; font-size: 25px; color: var(--blue); }
+.admin-card p { margin: 0; color: var(--muted); }
+.download-button { display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; text-decoration: none; }
+.cohort-card { align-items: flex-start; }
+.cohort-card ul { width: min(360px, 100%); list-style: none; padding: 0; margin: 0; }
+.cohort-card li { display: flex; justify-content: space-between; gap: 20px; padding: 9px 0; border-bottom: 1px solid var(--line); }
+.cohort-card li:last-child { border-bottom: 0; }
+.empty-state { font-style: italic; }
+.admin-note { margin: 24px 0 0; color: var(--muted); font-size: 14px; }
+.access-denied { max-width: 680px; padding-top: 80px; }
+.access-denied p:not(.eyebrow) { margin: 22px 0 30px; font-size: 18px; }
+.admin-link { display: inline-flex; align-items: center; text-decoration: none; }
+
 @media (max-width: 760px) {
   .header-inner { min-height: 62px; }
   .progress { gap: 8px; }
@@ -162,6 +186,10 @@ footer { border-top: 1px solid var(--line); padding: 24px 0; color: var(--muted)
   .scale-intro { display: block; }
   .code-row { align-items: stretch; }
   .code-row input { min-width: 0; width: 100%; }
+  .stat-grid { grid-template-columns: repeat(2, 1fr); }
+  .admin-card { display: block; }
+  .download-button { width: 100%; margin-top: 20px; }
+  .cohort-card ul { margin-top: 20px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
