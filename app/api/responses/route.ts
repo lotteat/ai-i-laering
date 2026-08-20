@@ -1,0 +1,119 @@
+import { env } from "cloudflare:workers";
+
+export const dynamic = "force-dynamic";
+
+type Payload = {
+  participantCode?: unknown;
+  phase?: unknown;
+  cohort?: unknown;
+  tools?: unknown;
+  toolPurpose?: unknown;
+  frequency?: unknown;
+  answers?: unknown;
+  takeaway?: unknown;
+  caution?: unknown;
+  website?: unknown;
+};
+
+const cohorts = new Set([
+  "Ny universitetsstuderende",
+  "Kandidatstuderende",
+  "Andet",
+]);
+
+function shortText(value: unknown, max: number) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+function score(value: unknown) {
+  if (value === null) return null;
+  return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 5
+    ? Number(value)
+    : undefined;
+}
+
+export async function POST(request: Request) {
+  try {
+    const contentLength = Number(request.headers.get("content-length") || 0);
+    if (contentLength > 20_000) {
+      return Response.json({ error: "For meget tekst" }, { status: 413 });
+    }
+
+    const payload = (await request.json()) as Payload;
+    if (payload.website) {
+      return Response.json({ ok: true }, { status: 201 });
+    }
+
+    const participantCode = shortText(payload.participantCode, 12).toUpperCase();
+    const phase = payload.phase === "before" || payload.phase === "after" ? payload.phase : "";
+    const cohort = shortText(payload.cohort, 60);
+    const answers = payload.answers && typeof payload.answers === "object"
+      ? (payload.answers as Record<string, unknown>)
+      : {};
+    const values = ["q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10"].map(
+      (key) => score(answers[key]),
+    );
+
+    if (!/^[A-Z0-9-]{4,12}$/.test(participantCode) || !phase || !cohorts.has(cohort)) {
+      return Response.json({ error: "Ugyldige grundoplysninger" }, { status: 400 });
+    }
+    if (values.some((value) => value === undefined)) {
+      return Response.json({ error: "Ugyldigt svar" }, { status: 400 });
+    }
+
+    const tools = Array.isArray(payload.tools)
+      ? payload.tools.filter((item) => typeof item === "string").slice(0, 10)
+      : [];
+    const toolPurpose = shortText(payload.toolPurpose, 600);
+    const frequency = shortText(payload.frequency, 80);
+    const takeaway = shortText(payload.takeaway, 800);
+    const caution = shortText(payload.caution, 800);
+
+    if (phase === "before" && (!tools.length || !frequency)) {
+      return Response.json({ error: "Spørgsmål 1 og 2 mangler" }, { status: 400 });
+    }
+
+    const db = env.DB;
+    if (!db) {
+      throw new Error("Database binding mangler");
+    }
+
+    await db.prepare(
+      `INSERT INTO responses (
+        response_id, participant_code, phase, cohort, tools, tool_purpose,
+        frequency, q3, q4, q5, q6, q7, q8, q9, q10, takeaway, caution
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ON CONFLICT(participant_code, phase) DO UPDATE SET
+        cohort = excluded.cohort,
+        tools = excluded.tools,
+        tool_purpose = excluded.tool_purpose,
+        frequency = excluded.frequency,
+        q3 = excluded.q3,
+        q4 = excluded.q4,
+        q5 = excluded.q5,
+        q6 = excluded.q6,
+        q7 = excluded.q7,
+        q8 = excluded.q8,
+        q9 = excluded.q9,
+        q10 = excluded.q10,
+        takeaway = excluded.takeaway,
+        caution = excluded.caution,
+        updated_at = CURRENT_TIMESTAMP`,
+    ).bind(
+      crypto.randomUUID(),
+      participantCode,
+      phase,
+      cohort,
+      JSON.stringify(tools),
+      toolPurpose,
+      frequency,
+      ...values,
+      takeaway,
+      caution,
+    ).run();
+
+    return Response.json({ ok: true }, { status: 201 });
+  } catch {
+    return Response.json({ error: "Svarene kunne ikke gemmes" }, { status: 500 });
+  }
+}
