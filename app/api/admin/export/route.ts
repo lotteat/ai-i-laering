@@ -8,24 +8,24 @@ type ResponseRow = Record<string, string | number | null> & {
 };
 
 const headers = [
-  "deltagerkode",
-  "fase",
-  "studiegruppe",
-  "ai_vaerktoejer",
-  "anvendelse",
-  "hyppighed",
-  "q3_teknisk_kunnen",
-  "q4_tilpasning",
-  "q5_nye_perspektiver",
-  "q6_eget_resultat",
-  "q7_faglig_vurdering",
-  "q8_begrundet_valg",
-  "q9_aabenhed",
-  "q10_acceptabelt_eller_snyd",
-  "vil_goere_anderledes",
-  "kritisk_overfor",
-  "oprettet",
-  "senest_opdateret",
+  "participant_code",
+  "phase",
+  "student_group",
+  "ai_tools",
+  "main_use",
+  "frequency",
+  "q3_technical_confidence",
+  "q4_adapting_use",
+  "q5_new_perspectives",
+  "q6_ownership",
+  "q7_academic_assessment",
+  "q8_reasoned_choice",
+  "q9_openness",
+  "q10_acceptable_or_cheating",
+  "what_to_do_differently",
+  "what_to_question",
+  "created_at",
+  "updated_at",
 ];
 
 function csvCell(value: unknown) {
@@ -48,10 +48,10 @@ export async function GET() {
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
 
   if (!user) {
-    return Response.json({ error: "Login kræves" }, { status: 401 });
+    return Response.json({ error: "Sign-in required" }, { status: 401 });
   }
   if (!adminEmail || user.email.toLowerCase() !== adminEmail) {
-    return Response.json({ error: "Ingen adgang" }, { status: 403 });
+    return Response.json({ error: "Access denied" }, { status: 403 });
   }
 
   const result = await env.DB.prepare(
@@ -66,7 +66,7 @@ export async function GET() {
 
   const rows = result.results.map((row) => [
     row.participant_code,
-    row.phase === "before" ? "før" : "efter",
+    row.phase,
     row.cohort,
     toolText(row.tools),
     row.tool_purpose,
@@ -92,7 +92,7 @@ export async function GET() {
   return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="ai-workshop-svar.csv"',
+      "Content-Disposition": 'attachment; filename="ai-workshop-responses.csv"',
       "Cache-Control": "private, no-store",
       "X-Content-Type-Options": "nosniff",
     },

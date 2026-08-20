@@ -46,7 +46,7 @@ button { cursor: pointer; }
 
 .intro, .done { padding: 78px 0 90px; }
 .eyebrow { margin: 0 0 12px; color: var(--red); font-size: 13px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; }
-h1, h2, h3 { line-height: 1.15; letter-spacing: -0.025em; }
+h1, h2, h3 { line-height: 1.15; letter-spacing: -0.025em; overflow-wrap: break-word; }
 h1 { margin: 0; font-size: clamp(36px, 7vw, 64px); color: var(--blue); }
 h2 { font-size: clamp(25px, 4vw, 36px); }
 h3 { font-size: 19px; }
@@ -90,7 +90,7 @@ h3 { font-size: 19px; }
 .choice-grid.two-columns { grid-template-columns: repeat(2, 1fr); }
 .choice { position: relative; }
 .choice input { position: absolute; opacity: 0; }
-.choice span { display: flex; height: 100%; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: white; }
+.choice span { display: flex; height: 100%; align-items: center; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: white; overflow-wrap: anywhere; }
 .choice input:checked + span { border: 2px solid var(--blue); padding: 11px 13px; background: var(--blue-light); font-weight: 700; }
 .choice input:focus-visible + span, .scale input:focus-visible + span { outline: 3px solid #82add0; outline-offset: 2px; }
 .check-list { display: grid; gap: 8px; margin: 15px 0 22px; }
@@ -109,7 +109,8 @@ textarea:focus, input:focus { outline: 3px solid #9cc1dc; outline-offset: 1px; }
 .scale span { min-height: 48px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: white; font-weight: 800; }
 .scale input:checked + span { color: white; background: var(--blue); border-color: var(--blue); }
 .not-applicable span { padding: 0 10px; font-size: 13px; }
-.scale-labels { width: 292px; display: flex; justify-content: space-between; margin-top: 6px; color: var(--muted); font-size: 12px; }
+.scale-labels { width: 292px; display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; color: var(--muted); font-size: 12px; }
+.scale-labels span:last-child { text-align: right; }
 .reflections .field-label:first-of-type { margin-top: 8px; }
 .honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; }
 .submit { width: 100%; margin-top: 10px; min-height: 56px; }

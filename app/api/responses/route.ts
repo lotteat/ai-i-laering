@@ -19,6 +19,9 @@ const cohorts = new Set([
   "Ny universitetsstuderende",
   "Kandidatstuderende",
   "Andet",
+  "First-year university student",
+  "Master's student",
+  "Other",
 ]);
 
 function shortText(value: unknown, max: number) {
@@ -36,7 +39,7 @@ export async function POST(request: Request) {
   try {
     const contentLength = Number(request.headers.get("content-length") || 0);
     if (contentLength > 20_000) {
-      return Response.json({ error: "For meget tekst" }, { status: 413 });
+      return Response.json({ error: "Too much text" }, { status: 413 });
     }
 
     const payload = (await request.json()) as Payload;
@@ -55,10 +58,10 @@ export async function POST(request: Request) {
     );
 
     if (!/^[A-Z0-9-]{4,12}$/.test(participantCode) || !phase || !cohorts.has(cohort)) {
-      return Response.json({ error: "Ugyldige grundoplysninger" }, { status: 400 });
+      return Response.json({ error: "Invalid participant information" }, { status: 400 });
     }
     if (values.some((value) => value === undefined)) {
-      return Response.json({ error: "Ugyldigt svar" }, { status: 400 });
+      return Response.json({ error: "Invalid response" }, { status: 400 });
     }
 
     const tools = Array.isArray(payload.tools)
@@ -70,12 +73,12 @@ export async function POST(request: Request) {
     const caution = shortText(payload.caution, 800);
 
     if (phase === "before" && (!tools.length || !frequency)) {
-      return Response.json({ error: "Spørgsmål 1 og 2 mangler" }, { status: 400 });
+      return Response.json({ error: "Questions 1 and 2 are missing" }, { status: 400 });
     }
 
     const db = env.DB;
     if (!db) {
-      throw new Error("Database binding mangler");
+      throw new Error("Database binding is unavailable");
     }
 
     await db.prepare(
@@ -114,6 +117,6 @@ export async function POST(request: Request) {
 
     return Response.json({ ok: true }, { status: 201 });
   } catch {
-    return Response.json({ error: "Svarene kunne ikke gemmes" }, { status: 500 });
+    return Response.json({ error: "The responses could not be saved" }, { status: 500 });
   }
 }

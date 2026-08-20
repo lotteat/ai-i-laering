@@ -24,11 +24,11 @@ export default async function AdminPage() {
     return (
       <main className="admin-page">
         <div className="admin-shell access-denied">
-          <p className="eyebrow">Lærerside</p>
-          <h1>Ingen adgang</h1>
-          <p>Denne side kan kun åbnes af spørgeskemaets ejer.</p>
+          <p className="eyebrow">Teacher dashboard</p>
+          <h1>Access denied</h1>
+          <p>This page can only be opened by the survey owner.</p>
           <a className="secondary admin-link" href={chatGPTSignOutPath("/admin")}>
-            Log ud og skift bruger
+            Sign out and switch user
           </a>
         </div>
       </main>
@@ -59,38 +59,38 @@ export default async function AdminPage() {
       <div className="admin-shell">
         <div className="admin-topline">
           <div>
-            <p className="eyebrow">Lærerside</p>
-            <h1>Besvarelser</h1>
+            <p className="eyebrow">Teacher dashboard</p>
+            <h1>Responses</h1>
           </div>
-          <a className="admin-signout" href={chatGPTSignOutPath("/")}>Log ud</a>
+          <a className="admin-signout" href={chatGPTSignOutPath("/")}>Sign out</a>
         </div>
 
         <p className="admin-intro">
-          Her kan du følge dataindsamlingen og hente alle anonyme svar. CSV-filen
-          kan åbnes direkte i Excel.
+          Follow the data collection and download all anonymous responses. The
+          CSV file can be opened directly in Excel.
         </p>
 
-        <section className="stat-grid" aria-label="Oversigt over svar">
-          <article><strong>{counts?.total ?? 0}</strong><span>Svar i alt</span></article>
-          <article><strong>{counts?.before_count ?? 0}</strong><span>Før workshop</span></article>
-          <article><strong>{counts?.after_count ?? 0}</strong><span>Efter workshop</span></article>
-          <article><strong>{counts?.matched_count ?? 0}</strong><span>Matchede deltagere</span></article>
+        <section className="stat-grid" aria-label="Response overview">
+          <article><strong>{counts?.total ?? 0}</strong><span>Total responses</span></article>
+          <article><strong>{counts?.before_count ?? 0}</strong><span>Before workshop</span></article>
+          <article><strong>{counts?.after_count ?? 0}</strong><span>After workshop</span></article>
+          <article><strong>{counts?.matched_count ?? 0}</strong><span>Matched participants</span></article>
         </section>
 
         <section className="admin-card">
           <div>
-            <h2>Hent data</h2>
-            <p>Én række pr. deltager og måling med spørgsmål 1–10 og refleksioner.</p>
+            <h2>Download data</h2>
+            <p>One row per participant and measurement, including questions 1–10 and reflections.</p>
           </div>
           <a className="primary download-button" href="/api/admin/export">
-            Download CSV til Excel
+            Download CSV for Excel
           </a>
         </section>
 
         <section className="admin-card cohort-card">
           <div>
-            <h2>Deltagere efter gruppe</h2>
-            <p>Antal forskellige anonyme deltagerkoder.</p>
+            <h2>Participants by group</h2>
+            <p>Number of distinct anonymous participant codes.</p>
           </div>
           {cohorts.results.length ? (
             <ul>
@@ -99,13 +99,13 @@ export default async function AdminPage() {
               ))}
             </ul>
           ) : (
-            <p className="empty-state">Der er endnu ingen besvarelser.</p>
+            <p className="empty-state">There are no responses yet.</p>
           )}
         </section>
 
         <p className="admin-note">
-          Elevsvar indeholder ikke navn eller e-mail. Deltagerkoden bruges kun til
-          at koble før- og eftersvar.
+          Student responses do not include a name or email address. The participant
+          code is only used to match before and after responses.
         </p>
       </div>
     </main>
