@@ -15,6 +15,13 @@
       "when": 1787231317471,
       "tag": "0001_acoustic_stick",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1787250352204,
+      "tag": "0002_tan_onslaught",
+      "breakpoints": true
     }
   ]
 }

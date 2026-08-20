@@ -10,25 +10,58 @@ type ResponseRow = Record<string, string | number | null> & {
 const headers = [
   "participant_code",
   "phase",
+  "survey_version",
   "student_group",
   "ai_tools",
   "main_use",
   "frequency",
-  "q3_technical_confidence",
-  "q4_adapting_use",
-  "q5_new_perspectives",
-  "q6_ownership",
-  "q7_academic_assessment",
-  "q8_reasoned_choice",
-  "q9_openness",
-  "q10_acceptable_or_cheating",
-  "q11_explain_learning",
-  "q12_continue_without_ai",
-  "q13_helped_think_differently",
-  "q14_changed_questioned_or_rejected",
+  "q1_view_of_ai",
+  "q2_effect_on_own_thinking",
+  "q3_starting_a_new_tool",
+  "q4_when_result_is_not_useful",
+  "q5_when_ai_is_used_for_ideas",
+  "q6_effect_on_range_of_ideas",
+  "q7_when_response_appears_convincing",
+  "q8_explaining_accept_change_or_reject",
+  "q9_explaining_result_without_ai",
+  "q10_effect_on_understanding",
+  "q11_what_became_clearer",
+  "q12_biggest_remaining_concern",
+  "previous_q3",
+  "previous_q4",
+  "previous_q5",
+  "previous_q6",
+  "previous_q7",
+  "previous_q8",
+  "previous_q9",
+  "previous_q10",
+  "previous_q11",
+  "previous_q12",
+  "previous_open_response_1",
+  "previous_open_response_2",
   "created_at",
   "updated_at",
 ];
+
+const answerOptions = [
+  ["Mostly useful", "More useful than problematic", "Both useful and problematic", "More problematic than useful", "Mostly problematic", "Not sure"],
+  ["I think much less myself", "I think somewhat less", "It makes little difference", "I think somewhat more", "I think much more", "It depends on the task"],
+  ["Very difficult", "Difficult", "Neither difficult nor easy", "Easy", "Very easy", "I have not tried this"],
+  ["Use the result anyway", "Ask the same question again", "Change my approach", "Try another tool", "Ask someone for help", "Stop using the tool", "Something else"],
+  ["Before developing my own ideas", "While developing my ideas", "After developing my own ideas", "It depends on the task", "I do not use AI for developing ideas"],
+  ["It narrows the range", "It makes little difference", "It broadens the range", "It depends on the task", "Not sure"],
+  ["Use it as it is", "Edit it", "Check it against other sources", "Compare it with other possible answers", "Decide not to use it", "It depends on the task"],
+  ["Never", "Rarely", "Sometimes", "Often", "Always"],
+  ["None of it", "Some of it", "Most of it", "All of it", "Not sure"],
+  ["My understanding becomes weaker", "It makes little difference", "My understanding becomes deeper", "It depends on how I use AI", "Not sure"],
+];
+
+function answerText(questionIndex: number, value: unknown) {
+  const answerIndex = Number(value) - 1;
+  return Number.isInteger(answerIndex) && answerIndex >= 0
+    ? answerOptions[questionIndex]?.[answerIndex] ?? ""
+    : "";
+}
 
 function csvCell(value: unknown) {
   let text = value === null || value === undefined ? "" : String(value);
@@ -58,7 +91,7 @@ export async function GET() {
 
   const result = await env.DB.prepare(
     `SELECT
-      participant_code, phase, cohort, tools, tool_purpose, frequency,
+      participant_code, phase, survey_version, cohort, tools, tool_purpose, frequency,
       q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, takeaway, caution,
       created_at, updated_at
     FROM responses
@@ -66,28 +99,34 @@ export async function GET() {
       CASE phase WHEN 'before' THEN 0 ELSE 1 END ASC`,
   ).all<ResponseRow>();
 
-  const rows = result.results.map((row) => [
-    row.participant_code,
-    row.phase,
-    row.cohort,
-    toolText(row.tools),
-    row.tool_purpose,
-    row.frequency,
-    row.q3,
-    row.q4,
-    row.q5,
-    row.q6,
-    row.q7,
-    row.q8,
-    row.q9,
-    row.q10,
-    row.q11,
-    row.q12,
-    row.takeaway,
-    row.caution,
-    row.created_at,
-    row.updated_at,
-  ]);
+  const rows = result.results.map((row) => {
+    const surveyVersion = Number(row.survey_version || 1);
+    const storedAnswers = [row.q3, row.q4, row.q5, row.q6, row.q7, row.q8, row.q9, row.q10, row.q11, row.q12];
+    const currentAnswers = surveyVersion === 2
+      ? storedAnswers.map((value, index) => answerText(index, value))
+      : Array(10).fill("");
+    const previousAnswers = surveyVersion === 1
+      ? storedAnswers
+      : Array(10).fill("");
+
+    return [
+      row.participant_code,
+      row.phase,
+      surveyVersion,
+      row.cohort,
+      toolText(row.tools),
+      row.tool_purpose,
+      row.frequency,
+      ...currentAnswers,
+      surveyVersion === 2 ? row.takeaway : "",
+      surveyVersion === 2 ? row.caution : "",
+      ...previousAnswers,
+      surveyVersion === 1 ? row.takeaway : "",
+      surveyVersion === 1 ? row.caution : "",
+      row.created_at,
+      row.updated_at,
+    ];
+  });
 
   const csv = `\uFEFF${[headers, ...rows]
     .map((row) => row.map(csvCell).join(";"))

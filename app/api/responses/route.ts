@@ -28,12 +28,13 @@ function shortText(value: unknown, max: number) {
   return typeof value === "string" ? value.trim().slice(0, max) : "";
 }
 
-function score(value: unknown) {
-  if (value === null) return null;
-  return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= 5
+function option(value: unknown, maximum: number) {
+  return Number.isInteger(value) && Number(value) >= 1 && Number(value) <= maximum
     ? Number(value)
     : undefined;
 }
+
+const questionOptions = [6, 6, 6, 7, 5, 5, 6, 5, 5, 5];
 
 export async function POST(request: Request) {
   try {
@@ -53,8 +54,8 @@ export async function POST(request: Request) {
     const answers = payload.answers && typeof payload.answers === "object"
       ? (payload.answers as Record<string, unknown>)
       : {};
-    const values = ["q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10", "q11", "q12"].map(
-      (key) => score(answers[key]),
+    const values = ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10"].map(
+      (key, index) => option(answers[key], questionOptions[index]),
     );
 
     if (!/^[A-Z0-9-]{4,12}$/.test(participantCode) || !phase || !cohorts.has(cohort)) {
@@ -73,7 +74,7 @@ export async function POST(request: Request) {
     const caution = shortText(payload.caution, 800);
 
     if (phase === "before" && (!tools.length || !frequency)) {
-      return Response.json({ error: "Questions 1 and 2 are missing" }, { status: 400 });
+      return Response.json({ error: "The background questions are missing" }, { status: 400 });
     }
 
     const db = env.DB;
@@ -83,10 +84,11 @@ export async function POST(request: Request) {
 
     await db.prepare(
       `INSERT INTO responses (
-        response_id, participant_code, phase, cohort, tools, tool_purpose,
+        response_id, participant_code, phase, survey_version, cohort, tools, tool_purpose,
         frequency, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, takeaway, caution
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(participant_code, phase) DO UPDATE SET
+        survey_version = excluded.survey_version,
         cohort = excluded.cohort,
         tools = excluded.tools,
         tool_purpose = excluded.tool_purpose,
@@ -108,6 +110,7 @@ export async function POST(request: Request) {
       crypto.randomUUID(),
       participantCode,
       phase,
+      2,
       cohort,
       JSON.stringify(tools),
       toolPurpose,

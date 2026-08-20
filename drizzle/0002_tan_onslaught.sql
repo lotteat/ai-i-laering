@@ -1,0 +1,1 @@
+ALTER TABLE `responses` ADD `survey_version` integer DEFAULT 1 NOT NULL;

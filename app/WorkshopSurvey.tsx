@@ -5,58 +5,122 @@ import type { FormEvent } from "react";
 
 type Stage = "start" | "before" | "workshop" | "after" | "done";
 type Phase = "before" | "after";
-type Answer = number | "na" | "";
+type Answer = number | "";
 
 const questions = [
   {
+    id: "q1",
+    number: 1,
+    text: "Which best describes your current view of AI in learning?",
+    options: [
+      "Mostly useful",
+      "More useful than problematic",
+      "Both useful and problematic",
+      "More problematic than useful",
+      "Mostly problematic",
+      "Not sure",
+    ],
+  },
+  {
+    id: "q2",
+    number: 2,
+    text: "When you use AI for a study task, what usually happens to your own thinking?",
+    options: [
+      "I think much less myself",
+      "I think somewhat less",
+      "It makes little difference",
+      "I think somewhat more",
+      "I think much more",
+      "It depends on the task",
+    ],
+  },
+  {
     id: "q3",
     number: 3,
-    text: "I feel able to work out how an AI tool functions, even if I have not used it before.",
+    text: "How easy or difficult is it for you to start using an AI tool you have not tried before?",
+    options: [
+      "Very difficult",
+      "Difficult",
+      "Neither difficult nor easy",
+      "Easy",
+      "Very easy",
+      "I have not tried this",
+    ],
   },
   {
     id: "q4",
     number: 4,
-    text: "I can adjust how I use an AI tool if the first result does not fit my task.",
+    text: "What do you usually do when an AI tool does not give you a useful result?",
+    options: [
+      "Use the result anyway",
+      "Ask the same question again",
+      "Change my approach",
+      "Try another tool",
+      "Ask someone for help",
+      "Stop using the tool",
+      "Something else",
+    ],
   },
   {
     id: "q5",
     number: 5,
-    text: "AI can open up perspectives or possibilities that I would not otherwise have considered.",
+    text: "At what point do you usually involve AI when developing ideas?",
+    options: [
+      "Before developing my own ideas",
+      "While developing my ideas",
+      "After developing my own ideas",
+      "It depends on the task",
+      "I do not use AI for developing ideas",
+    ],
   },
   {
     id: "q6",
     number: 6,
-    text: "I can revise and develop AI suggestions so the result becomes my own work.",
+    text: "What effect does AI usually have on the range of ideas you consider?",
+    options: [
+      "It narrows the range",
+      "It makes little difference",
+      "It broadens the range",
+      "It depends on the task",
+      "Not sure",
+    ],
   },
   {
     id: "q7",
     number: 7,
-    text: "I assess whether an AI response is academically sound and useful before I use it.",
+    text: "What do you usually do when an AI response appears convincing?",
+    options: [
+      "Use it as it is",
+      "Edit it",
+      "Check it against other sources",
+      "Compare it with other possible answers",
+      "Decide not to use it",
+      "It depends on the task",
+    ],
   },
   {
     id: "q8",
     number: 8,
-    text: "I can explain why I choose to accept, change, or reject an AI suggestion.",
+    text: "How often can you explain why you accepted, changed or rejected an AI suggestion?",
+    options: ["Never", "Rarely", "Sometimes", "Often", "Always"],
   },
   {
     id: "q9",
     number: 9,
-    text: "I would feel comfortable telling a teacher how I have used AI in my work.",
+    text: "After using AI for a task, how much of the result could you explain without the tool?",
+    options: ["None of it", "Some of it", "Most of it", "All of it", "Not sure"],
   },
   {
     id: "q10",
     number: 10,
-    text: "It is clear to me when AI is an acceptable form of support and when it may be considered cheating.",
-  },
-  {
-    id: "q11",
-    number: 11,
-    text: "When I use AI, I can explain what I have learned—not only what the tool has produced.",
-  },
-  {
-    id: "q12",
-    number: 12,
-    text: "After using AI, I can continue working on the task without relying on the tool.",
+    text: "What effect does AI usually have on your understanding of a subject?",
+    options: [
+      "My understanding becomes weaker",
+      "It makes little difference",
+      "My understanding becomes deeper",
+      "It depends on how I use AI",
+      "Not sure",
+    ],
   },
 ] as const;
 
@@ -165,7 +229,7 @@ export default function WorkshopSurvey() {
       return;
     }
     if (phase === "before" && (!tools.length || !frequency)) {
-      setError("Answer questions 1 and 2 before continuing.");
+      setError("Answer both background questions before continuing.");
       return;
     }
     if (questions.some((question) => answers[question.id] === "")) {
@@ -185,12 +249,7 @@ export default function WorkshopSurvey() {
           tools: phase === "before" ? tools : [],
           toolPurpose: phase === "before" ? toolPurpose : "",
           frequency: phase === "before" ? frequency : "",
-          answers: Object.fromEntries(
-            Object.entries(answers).map(([key, value]) => [
-              key,
-              value === "na" ? null : value,
-            ]),
-          ),
+          answers,
           takeaway: phase === "after" ? takeaway : "",
           caution: phase === "after" ? caution : "",
           website: "",
@@ -401,7 +460,7 @@ function SurveyForm(props: SurveyProps) {
         {isBefore && (
           <>
             <fieldset className="question-card">
-              <legend><span className="number">1</span> Which AI tools have you used?</legend>
+              <legend><span className="number">A</span> Which AI tools have you used?</legend>
               <p className="question-help">Select all that apply.</p>
               <div className="check-list">
                 {toolOptions.map((tool) => (
@@ -426,7 +485,7 @@ function SurveyForm(props: SurveyProps) {
             </fieldset>
 
             <fieldset className="question-card">
-              <legend><span className="number">2</span> How often do you use AI tools?</legend>
+              <legend><span className="number">B</span> How often do you use AI tools?</legend>
               <div className="choice-grid two-columns">
                 {frequencyOptions.map((option) => (
                   <label className="choice" key={option}>
@@ -446,16 +505,18 @@ function SurveyForm(props: SurveyProps) {
         )}
 
         <div className="scale-intro">
-          <h2>How strongly do you agree?</h2>
-          <p>1 = strongly disagree · 5 = strongly agree</p>
+          <h2>Your experience with AI</h2>
+          <p>Choose the answer that comes closest to your experience.</p>
         </div>
 
         {questions.map((question) => (
-          <fieldset className="question-card scale-card" key={question.id}>
+          <fieldset className="question-card" key={question.id}>
             <legend><span className="number">{question.number}</span> {question.text}</legend>
-            <div className="scale" role="radiogroup" aria-label={`Answer to question ${question.number}`}>
-              {[1, 2, 3, 4, 5].map((value) => (
-                <label key={value}>
+            <div className="choice-grid two-columns response-options">
+              {question.options.map((option, index) => {
+                const value = index + 1;
+                return (
+                <label className="choice" key={option}>
                   <input
                     type="radio"
                     name={`${props.phase}-${question.id}`}
@@ -463,29 +524,19 @@ function SurveyForm(props: SurveyProps) {
                     checked={props.answers[question.id] === value}
                     onChange={() => props.setAnswer(question.id, value)}
                   />
-                  <span>{value}</span>
+                  <span>{option}</span>
                 </label>
-              ))}
-              <label className="not-applicable">
-                <input
-                  type="radio"
-                  name={`${props.phase}-${question.id}`}
-                  value="na"
-                  checked={props.answers[question.id] === "na"}
-                  onChange={() => props.setAnswer(question.id, "na")}
-                />
-                <span>Not sure</span>
-              </label>
+                );
+              })}
             </div>
-            <div className="scale-labels" aria-hidden="true"><span>Strongly disagree</span><span>Strongly agree</span></div>
           </fieldset>
         ))}
 
         {!isBefore && (
           <fieldset className="question-card reflections">
-            <legend>Reflection after the workshop</legend>
+            <legend>After the workshop</legend>
             <label className="field-label" htmlFor="takeaway">
-              <span className="number">13</span> Which part of the workshop helped you think differently about your use of AI?
+              <span className="number">11</span> What, if anything, became clearer to you during the workshop?
             </label>
             <textarea
               id="takeaway"
@@ -495,7 +546,7 @@ function SurveyForm(props: SurveyProps) {
               rows={3}
             />
             <label className="field-label" htmlFor="caution">
-              <span className="number">14</span> Describe one situation where you changed, questioned or rejected an AI suggestion.
+              <span className="number">12</span> What is your biggest remaining concern about using AI in your studies?
             </label>
             <textarea
               id="caution"

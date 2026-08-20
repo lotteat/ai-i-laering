@@ -8,6 +8,7 @@ export const responses = sqliteTable(
     responseId: text("response_id").notNull(),
     participantCode: text("participant_code").notNull(),
     phase: text("phase").notNull(),
+    surveyVersion: integer("survey_version").notNull().default(1),
     cohort: text("cohort").notNull(),
     tools: text("tools").notNull().default("[]"),
     toolPurpose: text("tool_purpose").notNull().default(""),

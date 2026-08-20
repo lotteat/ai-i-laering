@@ -80,7 +80,7 @@ export default async function AdminPage() {
         <section className="admin-card">
           <div>
             <h2>Download data</h2>
-            <p>One row per participant and measurement, including questions 1–14.</p>
+            <p>One row per participant and measurement, including background questions and questions 1–12.</p>
           </div>
           <a className="primary download-button" href="/api/admin/export">
             Download CSV for Excel
