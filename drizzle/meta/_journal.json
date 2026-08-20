@@ -8,6 +8,13 @@
       "when": 1787213240951,
       "tag": "0000_slim_inhumans",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "6",
+      "when": 1787231317471,
+      "tag": "0001_acoustic_stick",
+      "breakpoints": true
     }
   ]
 }

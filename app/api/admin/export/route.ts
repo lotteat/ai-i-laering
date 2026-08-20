@@ -22,8 +22,10 @@ const headers = [
   "q8_reasoned_choice",
   "q9_openness",
   "q10_acceptable_or_cheating",
-  "what_to_do_differently",
-  "what_to_question",
+  "q11_explain_learning",
+  "q12_continue_without_ai",
+  "q13_helped_think_differently",
+  "q14_changed_questioned_or_rejected",
   "created_at",
   "updated_at",
 ];
@@ -57,7 +59,7 @@ export async function GET() {
   const result = await env.DB.prepare(
     `SELECT
       participant_code, phase, cohort, tools, tool_purpose, frequency,
-      q3, q4, q5, q6, q7, q8, q9, q10, takeaway, caution,
+      q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, takeaway, caution,
       created_at, updated_at
     FROM responses
     ORDER BY participant_code ASC,
@@ -79,6 +81,8 @@ export async function GET() {
     row.q8,
     row.q9,
     row.q10,
+    row.q11,
+    row.q12,
     row.takeaway,
     row.caution,
     row.created_at,

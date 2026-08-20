@@ -97,7 +97,7 @@ h3 { font-size: 19px; }
 .check-option { display: flex; align-items: flex-start; gap: 10px; padding: 10px 12px; border-radius: 7px; }
 .check-option:hover { background: #f4f5f3; }
 .field-label { display: block; margin: 18px 0 7px; font-weight: 800; }
-.field-label span { color: var(--muted); font-weight: normal; }
+.field-label span:not(.number) { color: var(--muted); font-weight: normal; }
 textarea { width: 100%; resize: vertical; border: 1px solid #aab5b8; border-radius: 8px; padding: 12px; background: white; }
 textarea:focus, input:focus { outline: 3px solid #9cc1dc; outline-offset: 1px; }
 .scale-intro { display: flex; align-items: baseline; justify-content: space-between; margin: 42px 4px 20px; }

@@ -48,6 +48,16 @@ const questions = [
     number: 10,
     text: "It is clear to me when AI is an acceptable form of support and when it may be considered cheating.",
   },
+  {
+    id: "q11",
+    number: 11,
+    text: "When I use AI, I can explain what I have learned—not only what the tool has produced.",
+  },
+  {
+    id: "q12",
+    number: 12,
+    text: "After using AI, I can continue working on the task without relying on the tool.",
+  },
 ] as const;
 
 const toolOptions = [
@@ -473,8 +483,10 @@ function SurveyForm(props: SurveyProps) {
 
         {!isBefore && (
           <fieldset className="question-card reflections">
-            <legend>Finally</legend>
-            <label className="field-label" htmlFor="takeaway">What will you do differently the next time you use AI?</label>
+            <legend>Reflection after the workshop</legend>
+            <label className="field-label" htmlFor="takeaway">
+              <span className="number">13</span> Which part of the workshop helped you think differently about your use of AI?
+            </label>
             <textarea
               id="takeaway"
               value={props.takeaway}
@@ -482,7 +494,9 @@ function SurveyForm(props: SurveyProps) {
               maxLength={800}
               rows={3}
             />
-            <label className="field-label" htmlFor="caution">What will you be particularly critical of?</label>
+            <label className="field-label" htmlFor="caution">
+              <span className="number">14</span> Describe one situation where you changed, questioned or rejected an AI suggestion.
+            </label>
             <textarea
               id="caution"
               value={props.caution}

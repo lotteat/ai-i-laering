@@ -20,6 +20,8 @@ export const responses = sqliteTable(
     q8: integer("q8"),
     q9: integer("q9"),
     q10: integer("q10"),
+    q11: integer("q11"),
+    q12: integer("q12"),
     takeaway: text("takeaway").notNull().default(""),
     caution: text("caution").notNull().default(""),
     createdAt: text("created_at").notNull().default(sql`CURRENT_TIMESTAMP`),

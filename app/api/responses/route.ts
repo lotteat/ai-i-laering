@@ -53,7 +53,7 @@ export async function POST(request: Request) {
     const answers = payload.answers && typeof payload.answers === "object"
       ? (payload.answers as Record<string, unknown>)
       : {};
-    const values = ["q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10"].map(
+    const values = ["q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10", "q11", "q12"].map(
       (key) => score(answers[key]),
     );
 
@@ -84,8 +84,8 @@ export async function POST(request: Request) {
     await db.prepare(
       `INSERT INTO responses (
         response_id, participant_code, phase, cohort, tools, tool_purpose,
-        frequency, q3, q4, q5, q6, q7, q8, q9, q10, takeaway, caution
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        frequency, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, takeaway, caution
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(participant_code, phase) DO UPDATE SET
         cohort = excluded.cohort,
         tools = excluded.tools,
@@ -99,6 +99,8 @@ export async function POST(request: Request) {
         q8 = excluded.q8,
         q9 = excluded.q9,
         q10 = excluded.q10,
+        q11 = excluded.q11,
+        q12 = excluded.q12,
         takeaway = excluded.takeaway,
         caution = excluded.caution,
         updated_at = CURRENT_TIMESTAMP`,
