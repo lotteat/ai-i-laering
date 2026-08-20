@@ -9,7 +9,13 @@ type Payload = {
   tools?: unknown;
   toolPurpose?: unknown;
   frequency?: unknown;
+  usefulnessRatings?: unknown;
+  usefulnessOther?: unknown;
+  usefulnessOtherRating?: unknown;
+  roles?: unknown;
+  roleOther?: unknown;
   answers?: unknown;
+  cheatingConcern?: unknown;
   takeaway?: unknown;
   caution?: unknown;
   website?: unknown;
@@ -35,6 +41,26 @@ function option(value: unknown, maximum: number) {
 }
 
 const questionOptions = [6, 6, 6, 7, 5, 5, 6, 5, 5, 5];
+const usefulnessKeys = [
+  "literatureReview",
+  "brainstorming",
+  "feedback",
+  "examPreparation",
+  "languageEditing",
+  "realWorldProblems",
+  "efficiency",
+  "deeperUnderstanding",
+];
+const allowedRoles = new Set([
+  "An additional supervisor",
+  "An additional team member",
+  "A tutor or teacher",
+  "A critical reviewer",
+  "A technical assistant",
+  "An answer generator",
+  "Another role",
+  "I do not use AI in this way",
+]);
 
 export async function POST(request: Request) {
   try {
@@ -57,11 +83,12 @@ export async function POST(request: Request) {
     const values = ["q1", "q2", "q3", "q4", "q5", "q6", "q7", "q8", "q9", "q10"].map(
       (key, index) => option(answers[key], questionOptions[index]),
     );
+    const cheatingConcern = option(payload.cheatingConcern, 5);
 
     if (!/^[A-Z0-9-]{4,12}$/.test(participantCode) || !phase || !cohorts.has(cohort)) {
       return Response.json({ error: "Invalid participant information" }, { status: 400 });
     }
-    if (values.some((value) => value === undefined)) {
+    if (values.some((value) => value === undefined) || cheatingConcern === undefined) {
       return Response.json({ error: "Invalid response" }, { status: 400 });
     }
 
@@ -70,11 +97,29 @@ export async function POST(request: Request) {
       : [];
     const toolPurpose = shortText(payload.toolPurpose, 600);
     const frequency = shortText(payload.frequency, 80);
+    const usefulnessInput = payload.usefulnessRatings && typeof payload.usefulnessRatings === "object"
+      ? payload.usefulnessRatings as Record<string, unknown>
+      : {};
+    const usefulnessValues = Object.fromEntries(
+      usefulnessKeys.map((key) => [key, option(usefulnessInput[key], 6)]),
+    );
+    const usefulnessOther = shortText(payload.usefulnessOther, 120);
+    const usefulnessOtherRating = option(payload.usefulnessOtherRating, 6);
+    const roles = Array.isArray(payload.roles)
+      ? payload.roles.filter((item): item is string => typeof item === "string" && allowedRoles.has(item)).slice(0, 8)
+      : [];
+    const roleOther = shortText(payload.roleOther, 160);
     const takeaway = shortText(payload.takeaway, 800);
     const caution = shortText(payload.caution, 800);
 
-    if (phase === "before" && (!tools.length || !frequency)) {
-      return Response.json({ error: "The background questions are missing" }, { status: 400 });
+    if (phase === "before") {
+      const missingUsefulness = Object.values(usefulnessValues).some((value) => value === undefined);
+      const incompleteOther = Boolean(usefulnessOther) !== Boolean(usefulnessOtherRating);
+      const invalidOtherRole = roles.includes("Another role") && !roleOther;
+      const conflictingRoles = roles.includes("I do not use AI in this way") && roles.length > 1;
+      if (!tools.length || !frequency || !roles.length || missingUsefulness || incompleteOther || invalidOtherRole || conflictingRoles) {
+        return Response.json({ error: "The background questions are missing" }, { status: 400 });
+      }
     }
 
     const db = env.DB;
@@ -85,14 +130,22 @@ export async function POST(request: Request) {
     await db.prepare(
       `INSERT INTO responses (
         response_id, participant_code, phase, survey_version, cohort, tools, tool_purpose,
-        frequency, q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, takeaway, caution
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        frequency, usefulness_ratings, usefulness_other, usefulness_other_rating,
+        ai_roles, role_other, cheating_concern,
+        q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, takeaway, caution
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
       ON CONFLICT(participant_code, phase) DO UPDATE SET
         survey_version = excluded.survey_version,
         cohort = excluded.cohort,
         tools = excluded.tools,
         tool_purpose = excluded.tool_purpose,
         frequency = excluded.frequency,
+        usefulness_ratings = excluded.usefulness_ratings,
+        usefulness_other = excluded.usefulness_other,
+        usefulness_other_rating = excluded.usefulness_other_rating,
+        ai_roles = excluded.ai_roles,
+        role_other = excluded.role_other,
+        cheating_concern = excluded.cheating_concern,
         q3 = excluded.q3,
         q4 = excluded.q4,
         q5 = excluded.q5,
@@ -110,11 +163,17 @@ export async function POST(request: Request) {
       crypto.randomUUID(),
       participantCode,
       phase,
-      2,
+      3,
       cohort,
       JSON.stringify(tools),
       toolPurpose,
       frequency,
+      phase === "before" ? JSON.stringify(usefulnessValues) : "{}",
+      phase === "before" ? usefulnessOther : "",
+      phase === "before" && usefulnessOtherRating !== undefined ? usefulnessOtherRating : null,
+      phase === "before" ? JSON.stringify(roles) : "[]",
+      phase === "before" && roles.includes("Another role") ? roleOther : "",
+      cheatingConcern,
       ...values,
       takeaway,
       caution,

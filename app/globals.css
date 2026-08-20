@@ -98,7 +98,8 @@ h3 { font-size: 19px; }
 .check-option:hover { background: #f4f5f3; }
 .field-label { display: block; margin: 18px 0 7px; font-weight: 800; }
 .field-label span:not(.number) { color: var(--muted); font-weight: normal; }
-textarea { width: 100%; resize: vertical; border: 1px solid #aab5b8; border-radius: 8px; padding: 12px; background: white; }
+textarea, .text-input { width: 100%; border: 1px solid #aab5b8; border-radius: 8px; padding: 12px; background: white; }
+textarea { resize: vertical; }
 textarea:focus, input:focus { outline: 3px solid #9cc1dc; outline-offset: 1px; }
 .scale-intro { display: flex; align-items: baseline; justify-content: space-between; margin: 42px 4px 20px; }
 .scale-intro h2 { margin: 0; font-size: 28px; }
@@ -111,6 +112,12 @@ textarea:focus, input:focus { outline: 3px solid #9cc1dc; outline-offset: 1px; }
 .not-applicable span { padding: 0 10px; font-size: 13px; }
 .scale-labels { width: 292px; display: flex; justify-content: space-between; gap: 12px; margin-top: 6px; color: var(--muted); font-size: 12px; }
 .scale-labels span:last-child { text-align: right; }
+.matrix-row { padding: 20px 0; border-top: 1px solid var(--line); }
+.matrix-row:first-of-type { margin-top: 16px; }
+.matrix-row h3 { margin: 0; font-size: 17px; }
+.matrix-row .scale { margin-top: 12px; }
+.optional-matrix-row .field-label { margin-top: 0; }
+.optional-matrix-row .text-input { margin-bottom: 4px; }
 .reflections .field-label:first-of-type { margin-top: 8px; }
 .honeypot { position: absolute; left: -10000px; width: 1px; height: 1px; }
 .submit { width: 100%; margin-top: 10px; min-height: 56px; }

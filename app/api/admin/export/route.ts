@@ -5,6 +5,8 @@ export const dynamic = "force-dynamic";
 
 type ResponseRow = Record<string, string | number | null> & {
   tools: string;
+  usefulness_ratings: string;
+  ai_roles: string;
 };
 
 const headers = [
@@ -15,6 +17,18 @@ const headers = [
   "ai_tools",
   "main_use",
   "frequency",
+  "helpfulness_literature_review",
+  "helpfulness_brainstorming",
+  "helpfulness_feedback",
+  "helpfulness_exam_preparation",
+  "helpfulness_language_editing",
+  "helpfulness_real_world_problems",
+  "helpfulness_efficiency",
+  "helpfulness_deeper_understanding",
+  "other_study_activity",
+  "helpfulness_other_activity",
+  "ai_roles",
+  "other_ai_role",
   "q1_view_of_ai",
   "q2_effect_on_own_thinking",
   "q3_starting_a_new_tool",
@@ -25,8 +39,9 @@ const headers = [
   "q8_explaining_accept_change_or_reject",
   "q9_explaining_result_without_ai",
   "q10_effect_on_understanding",
-  "q11_what_became_clearer",
-  "q12_biggest_remaining_concern",
+  "q11_concern_about_perceived_cheating",
+  "q12_what_became_clearer",
+  "q13_biggest_remaining_concern",
   "previous_q3",
   "previous_q4",
   "previous_q5",
@@ -56,10 +71,45 @@ const answerOptions = [
   ["My understanding becomes weaker", "It makes little difference", "My understanding becomes deeper", "It depends on how I use AI", "Not sure"],
 ];
 
+const usefulnessKeys = [
+  "literatureReview",
+  "brainstorming",
+  "feedback",
+  "examPreparation",
+  "languageEditing",
+  "realWorldProblems",
+  "efficiency",
+  "deeperUnderstanding",
+];
+
+const usefulnessOptions = [
+  "Not at all helpful",
+  "Slightly helpful",
+  "Moderately helpful",
+  "Very helpful",
+  "Extremely helpful",
+  "I have not used AI for this",
+];
+
+const concernOptions = [
+  "Not at all concerned",
+  "Slightly concerned",
+  "Moderately concerned",
+  "Very concerned",
+  "Extremely concerned",
+];
+
 function answerText(questionIndex: number, value: unknown) {
   const answerIndex = Number(value) - 1;
   return Number.isInteger(answerIndex) && answerIndex >= 0
     ? answerOptions[questionIndex]?.[answerIndex] ?? ""
+    : "";
+}
+
+function optionText(options: string[], value: unknown) {
+  const answerIndex = Number(value) - 1;
+  return Number.isInteger(answerIndex) && answerIndex >= 0
+    ? options[answerIndex] ?? ""
     : "";
 }
 
@@ -78,6 +128,15 @@ function toolText(value: string) {
   }
 }
 
+function objectValue(value: string, key: string) {
+  try {
+    const parsed = JSON.parse(value);
+    return parsed && typeof parsed === "object" ? (parsed as Record<string, unknown>)[key] : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 export async function GET() {
   const user = await getChatGPTUser();
   const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase();
@@ -92,6 +151,8 @@ export async function GET() {
   const result = await env.DB.prepare(
     `SELECT
       participant_code, phase, survey_version, cohort, tools, tool_purpose, frequency,
+      usefulness_ratings, usefulness_other, usefulness_other_rating,
+      ai_roles, role_other, cheating_concern,
       q3, q4, q5, q6, q7, q8, q9, q10, q11, q12, takeaway, caution,
       created_at, updated_at
     FROM responses
@@ -102,7 +163,7 @@ export async function GET() {
   const rows = result.results.map((row) => {
     const surveyVersion = Number(row.survey_version || 1);
     const storedAnswers = [row.q3, row.q4, row.q5, row.q6, row.q7, row.q8, row.q9, row.q10, row.q11, row.q12];
-    const currentAnswers = surveyVersion === 2
+    const currentAnswers = surveyVersion >= 2
       ? storedAnswers.map((value, index) => answerText(index, value))
       : Array(10).fill("");
     const previousAnswers = surveyVersion === 1
@@ -117,9 +178,17 @@ export async function GET() {
       toolText(row.tools),
       row.tool_purpose,
       row.frequency,
+      ...usefulnessKeys.map((key) => surveyVersion === 3
+        ? optionText(usefulnessOptions, objectValue(row.usefulness_ratings, key))
+        : ""),
+      surveyVersion === 3 ? row.usefulness_other : "",
+      surveyVersion === 3 ? optionText(usefulnessOptions, row.usefulness_other_rating) : "",
+      surveyVersion === 3 ? toolText(row.ai_roles) : "",
+      surveyVersion === 3 ? row.role_other : "",
       ...currentAnswers,
-      surveyVersion === 2 ? row.takeaway : "",
-      surveyVersion === 2 ? row.caution : "",
+      surveyVersion === 3 ? optionText(concernOptions, row.cheating_concern) : "",
+      surveyVersion >= 2 ? row.takeaway : "",
+      surveyVersion >= 2 ? row.caution : "",
       ...previousAnswers,
       surveyVersion === 1 ? row.takeaway : "",
       surveyVersion === 1 ? row.caution : "",

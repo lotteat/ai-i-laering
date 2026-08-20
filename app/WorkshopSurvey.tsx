@@ -142,8 +142,51 @@ const frequencyOptions = [
   "Daily or almost daily",
 ];
 
+const usefulnessAreas = [
+  { id: "literatureReview", label: "Finding and reviewing literature" },
+  { id: "brainstorming", label: "Brainstorming and developing ideas" },
+  { id: "feedback", label: "Receiving feedback on my work" },
+  { id: "examPreparation", label: "Preparing for exams" },
+  { id: "languageEditing", label: "Editing language and improving clarity" },
+  { id: "realWorldProblems", label: "Connecting a project to real-world problems" },
+  { id: "efficiency", label: "Completing project tasks more efficiently" },
+  { id: "deeperUnderstanding", label: "Developing a deeper understanding of the subject" },
+] as const;
+
+const usefulnessScale = [
+  "Not at all helpful",
+  "Slightly helpful",
+  "Moderately helpful",
+  "Very helpful",
+  "Extremely helpful",
+  "I have not used AI for this",
+];
+
+const roleOptions = [
+  "An additional supervisor",
+  "An additional team member",
+  "A tutor or teacher",
+  "A critical reviewer",
+  "A technical assistant",
+  "An answer generator",
+  "Another role",
+  "I do not use AI in this way",
+];
+
+const concernOptions = [
+  "Not at all concerned",
+  "Slightly concerned",
+  "Moderately concerned",
+  "Very concerned",
+  "Extremely concerned",
+];
+
 function emptyAnswers(): Record<string, Answer> {
   return Object.fromEntries(questions.map((question) => [question.id, ""]));
+}
+
+function emptyUsefulnessRatings(): Record<string, Answer> {
+  return Object.fromEntries(usefulnessAreas.map((area) => [area.id, ""]));
 }
 
 function makeCode() {
@@ -161,7 +204,13 @@ export default function WorkshopSurvey() {
   const [tools, setTools] = useState<string[]>([]);
   const [toolPurpose, setToolPurpose] = useState("");
   const [frequency, setFrequency] = useState("");
+  const [usefulnessRatings, setUsefulnessRatings] = useState<Record<string, Answer>>(emptyUsefulnessRatings);
+  const [usefulnessOther, setUsefulnessOther] = useState("");
+  const [usefulnessOtherRating, setUsefulnessOtherRating] = useState<Answer>("");
+  const [roles, setRoles] = useState<string[]>([]);
+  const [roleOther, setRoleOther] = useState("");
   const [answers, setAnswers] = useState<Record<string, Answer>>(emptyAnswers);
+  const [cheatingConcern, setCheatingConcern] = useState<Answer>("");
   const [takeaway, setTakeaway] = useState("");
   const [caution, setCaution] = useState("");
   const [pending, setPending] = useState(false);
@@ -192,6 +241,7 @@ export default function WorkshopSurvey() {
     }
     setError("");
     setAnswers(emptyAnswers());
+    setCheatingConcern("");
     setStage(nextStage);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
@@ -220,6 +270,23 @@ export default function WorkshopSurvey() {
     setAnswers((current) => ({ ...current, [id]: answer }));
   }
 
+  function setUsefulnessRating(id: string, answer: Answer) {
+    setUsefulnessRatings((current) => ({ ...current, [id]: answer }));
+  }
+
+  function toggleRole(role: string) {
+    if (role === "I do not use AI in this way") {
+      setRoles((current) => (current.includes(role) ? [] : [role]));
+      return;
+    }
+    setRoles((current) => {
+      const withoutNone = current.filter((item) => item !== "I do not use AI in this way");
+      return withoutNone.includes(role)
+        ? withoutNone.filter((item) => item !== role)
+        : [...withoutNone, role];
+    });
+  }
+
   async function submitSurvey(event: FormEvent<HTMLFormElement>, phase: Phase) {
     event.preventDefault();
     setError("");
@@ -228,12 +295,26 @@ export default function WorkshopSurvey() {
       setError("Enter your participant code and select your student group.");
       return;
     }
-    if (phase === "before" && (!tools.length || !frequency)) {
-      setError("Answer both background questions before continuing.");
-      return;
+    if (phase === "before") {
+      const missingUsefulness = usefulnessAreas.some(
+        (area) => usefulnessRatings[area.id] === "",
+      );
+      const incompleteOther = Boolean(usefulnessOther.trim()) !== Boolean(usefulnessOtherRating);
+      if (!tools.length || !frequency || missingUsefulness || !roles.length || incompleteOther) {
+        setError("Complete all background questions before continuing.");
+        return;
+      }
+      if (roles.includes("Another role") && !roleOther.trim()) {
+        setError("Describe the other role before continuing.");
+        return;
+      }
     }
     if (questions.some((question) => answers[question.id] === "")) {
-      setError("Answer every statement. You can select “Not sure”.");
+      setError("Answer questions 1–10 before continuing.");
+      return;
+    }
+    if (cheatingConcern === "") {
+      setError("Answer question 11 before continuing.");
       return;
     }
 
@@ -249,7 +330,13 @@ export default function WorkshopSurvey() {
           tools: phase === "before" ? tools : [],
           toolPurpose: phase === "before" ? toolPurpose : "",
           frequency: phase === "before" ? frequency : "",
+          usefulnessRatings: phase === "before" ? usefulnessRatings : {},
+          usefulnessOther: phase === "before" ? usefulnessOther : "",
+          usefulnessOtherRating: phase === "before" ? usefulnessOtherRating : "",
+          roles: phase === "before" ? roles : [],
+          roleOther: phase === "before" ? roleOther : "",
           answers,
+          cheatingConcern,
           takeaway: phase === "after" ? takeaway : "",
           caution: phase === "after" ? caution : "",
           website: "",
@@ -262,6 +349,7 @@ export default function WorkshopSurvey() {
 
       setStage(phase === "before" ? "workshop" : "done");
       setAnswers(emptyAnswers());
+      setCheatingConcern("");
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch {
       setError("Something went wrong. Please try again in a moment.");
@@ -292,8 +380,8 @@ export default function WorkshopSurvey() {
           <p className="eyebrow">Workshop and survey</p>
           <h1>How can we use AI without letting it take over our thinking?</h1>
           <p className="lead">
-            You will answer a short survey before and after the workshop. There
-            are no right or wrong answers. Each survey takes about 3–4 minutes.
+            You will answer a survey before and after the workshop. There are no
+            right or wrong answers. The first takes about 7 minutes and the second about 4 minutes.
           </p>
 
           <section className="code-card">
@@ -361,8 +449,20 @@ export default function WorkshopSurvey() {
           setToolPurpose={setToolPurpose}
           frequency={frequency}
           setFrequency={setFrequency}
+          usefulnessRatings={usefulnessRatings}
+          setUsefulnessRating={setUsefulnessRating}
+          usefulnessOther={usefulnessOther}
+          setUsefulnessOther={setUsefulnessOther}
+          usefulnessOtherRating={usefulnessOtherRating}
+          setUsefulnessOtherRating={setUsefulnessOtherRating}
+          roles={roles}
+          toggleRole={toggleRole}
+          roleOther={roleOther}
+          setRoleOther={setRoleOther}
           answers={answers}
           setAnswer={setAnswer}
+          cheatingConcern={cheatingConcern}
+          setCheatingConcern={setCheatingConcern}
           takeaway={takeaway}
           setTakeaway={setTakeaway}
           caution={caution}
@@ -376,6 +476,7 @@ export default function WorkshopSurvey() {
       {stage === "workshop" && (
         <Workshop onAfter={() => {
           setAnswers(emptyAnswers());
+          setCheatingConcern("");
           setStage("after");
           window.scrollTo({ top: 0, behavior: "smooth" });
         }} />
@@ -413,8 +514,20 @@ type SurveyProps = {
   setToolPurpose: (value: string) => void;
   frequency: string;
   setFrequency: (value: string) => void;
+  usefulnessRatings: Record<string, Answer>;
+  setUsefulnessRating: (id: string, value: Answer) => void;
+  usefulnessOther: string;
+  setUsefulnessOther: (value: string) => void;
+  usefulnessOtherRating: Answer;
+  setUsefulnessOtherRating: (value: Answer) => void;
+  roles: string[];
+  toggleRole: (role: string) => void;
+  roleOther: string;
+  setRoleOther: (value: string) => void;
   answers: Record<string, Answer>;
   setAnswer: (id: string, value: Answer) => void;
+  cheatingConcern: Answer;
+  setCheatingConcern: (value: Answer) => void;
   takeaway: string;
   setTakeaway: (value: string) => void;
   caution: string;
@@ -434,7 +547,7 @@ function SurveyForm(props: SurveyProps) {
         <p>
           {isBefore
             ? "Answer based on your own experience."
-            : "Answer the same statements again. Think about how you intend to work in the future."}
+            : "Answer the same questions again. Think about how you intend to work in the future."}
         </p>
       </div>
 
@@ -501,6 +614,104 @@ function SurveyForm(props: SurveyProps) {
                 ))}
               </div>
             </fieldset>
+
+            <fieldset className="question-card usefulness-card">
+              <legend>
+                <span className="number">C</span> How helpful do you find AI in each of the following parts of your study work?
+              </legend>
+              <p className="question-help">Rate each activity from 1 to 5, or select “Not used”.</p>
+              {usefulnessAreas.map((area) => (
+                <div className="matrix-row" key={area.id}>
+                  <h3>{area.label}</h3>
+                  <div className="scale" role="radiogroup" aria-label={area.label}>
+                    {usefulnessScale.map((label, index) => {
+                      const value = index + 1;
+                      return (
+                        <label className={value === 6 ? "not-applicable" : ""} key={label} title={label}>
+                          <input
+                            type="radio"
+                            name={`usefulness-${area.id}`}
+                            value={value}
+                            checked={props.usefulnessRatings[area.id] === value}
+                            onChange={() => props.setUsefulnessRating(area.id, value)}
+                          />
+                          <span>{value === 6 ? "Not used" : value}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                  <div className="scale-labels" aria-hidden="true">
+                    <span>Not at all helpful</span><span>Extremely helpful</span>
+                  </div>
+                </div>
+              ))}
+
+              <div className="matrix-row optional-matrix-row">
+                <label className="field-label" htmlFor="usefulness-other">
+                  Another study activity <span>(optional)</span>
+                </label>
+                <input
+                  className="text-input"
+                  id="usefulness-other"
+                  value={props.usefulnessOther}
+                  onChange={(event) => {
+                    props.setUsefulnessOther(event.target.value);
+                    if (!event.target.value.trim()) props.setUsefulnessOtherRating("");
+                  }}
+                  maxLength={120}
+                />
+                {props.usefulnessOther.trim() && (
+                  <div className="scale" role="radiogroup" aria-label="Helpfulness for another study activity">
+                    {usefulnessScale.map((label, index) => {
+                      const value = index + 1;
+                      return (
+                        <label className={value === 6 ? "not-applicable" : ""} key={label} title={label}>
+                          <input
+                            type="radio"
+                            name="usefulness-other-rating"
+                            value={value}
+                            checked={props.usefulnessOtherRating === value}
+                            onChange={() => props.setUsefulnessOtherRating(value)}
+                          />
+                          <span>{value === 6 ? "Not used" : value}</span>
+                        </label>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </fieldset>
+
+            <fieldset className="question-card">
+              <legend>
+                <span className="number">D</span> When you use AI, which roles does it most often play in your work?
+              </legend>
+              <p className="question-help">Select all that apply.</p>
+              <div className="check-list">
+                {roleOptions.map((role) => (
+                  <label className="check-option" key={role}>
+                    <input
+                      type="checkbox"
+                      checked={props.roles.includes(role)}
+                      onChange={() => props.toggleRole(role)}
+                    />
+                    <span>{role}</span>
+                  </label>
+                ))}
+              </div>
+              {props.roles.includes("Another role") && (
+                <>
+                  <label className="field-label" htmlFor="role-other">Describe the other role</label>
+                  <input
+                    className="text-input"
+                    id="role-other"
+                    value={props.roleOther}
+                    onChange={(event) => props.setRoleOther(event.target.value)}
+                    maxLength={160}
+                  />
+                </>
+              )}
+            </fieldset>
           </>
         )}
 
@@ -532,11 +743,34 @@ function SurveyForm(props: SurveyProps) {
           </fieldset>
         ))}
 
+        <fieldset className="question-card">
+          <legend>
+            <span className="number">11</span> How concerned are you that your use of AI could be perceived as cheating, even when that is not your intention?
+          </legend>
+          <div className="choice-grid two-columns response-options">
+            {concernOptions.map((option, index) => {
+              const value = index + 1;
+              return (
+                <label className="choice" key={option}>
+                  <input
+                    type="radio"
+                    name={`${props.phase}-cheating-concern`}
+                    value={value}
+                    checked={props.cheatingConcern === value}
+                    onChange={() => props.setCheatingConcern(value)}
+                  />
+                  <span>{option}</span>
+                </label>
+              );
+            })}
+          </div>
+        </fieldset>
+
         {!isBefore && (
           <fieldset className="question-card reflections">
             <legend>After the workshop</legend>
             <label className="field-label" htmlFor="takeaway">
-              <span className="number">11</span> What, if anything, became clearer to you during the workshop?
+              <span className="number">12</span> What, if anything, became clearer to you during the workshop?
             </label>
             <textarea
               id="takeaway"
@@ -546,7 +780,7 @@ function SurveyForm(props: SurveyProps) {
               rows={3}
             />
             <label className="field-label" htmlFor="caution">
-              <span className="number">12</span> What is your biggest remaining concern about using AI in your studies?
+              <span className="number">13</span> What is your biggest remaining concern about using AI in your studies?
             </label>
             <textarea
               id="caution"
